@@ -35,20 +35,26 @@ func main() {
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
-	// Health Check
+	// --- 1. PUBLIC ROUTES (No Token Needed) ---
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("GopherPay API: Systems Online 🚀"))
 	})
 
-	// API Routes
-	r.Route("/accounts", func(r chi.Router) {
-		r.Post("/", api.CreateAccount(store))
-		r.Get("/{id}", api.GetAccount(store))
-		r.Post("/{id}/deposit", api.DepositMoney(store))
+	r.Post("/users", api.CreateUser(store))      // Signup
+	r.Post("/users/login", api.LoginUser(store)) // Login
+
+	// --- 2. PROTECTED ROUTES (Token Required) ---
+	r.Group(func(r chi.Router) {
+		r.Use(api.AuthMiddleware)
+
+		r.Route("/accounts", func(r chi.Router) {
+			r.Post("/", api.CreateAccount(store))
+			r.Get("/{id}", api.GetAccount(store))
+			r.Post("/{id}/deposit", api.DepositMoney(store))
+		})
+
+		r.Post("/transfers", api.CreateTransfer(store))
 	})
-
-	r.Post("/transfers", api.CreateTransfer(store))
-
 	// --- START SERVER ---
 	fmt.Println("GopherPay API is running on :8080")
 	err = http.ListenAndServe(":8080", r)
