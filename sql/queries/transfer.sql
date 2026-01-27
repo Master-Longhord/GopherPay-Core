@@ -20,3 +20,10 @@ UPDATE accounts
 SET balance = balance + sqlc.arg(amount)
 WHERE id = sqlc.arg(id)
 RETURNING *;
+
+-- name: ListTransfers :many
+SELECT * FROM transfers
+WHERE from_account_id = $1 OR to_account_id = $1
+ORDER BY created_at DESC
+LIMIT $2
+OFFSET $3;

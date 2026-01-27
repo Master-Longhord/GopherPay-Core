@@ -17,6 +17,7 @@ type Querier interface {
 	GetAccount(ctx context.Context, id int64) (Account, error)
 	GetUser(ctx context.Context, username string) (User, error)
 	ListAccounts(ctx context.Context, arg ListAccountsParams) ([]Account, error)
+	ListTransfers(ctx context.Context, arg ListTransfersParams) ([]Transfer, error)
 }
 
 var _ Querier = (*Queries)(nil)
