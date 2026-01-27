@@ -11,12 +11,12 @@ import (
 )
 
 type createAccountRequest struct {
-	Owner    string `json:"owner"`
-	Currency string `json:"currency"`
+	Owner    string `json:"owner" validate:"required"`
+	Currency string `json:"currency" validate:"required,currency"`
 }
 
 type depositRequest struct {
-	Amount int64 `json:"amount"`
+	Amount int64 `json:"amount" validate:"required,gt=0"`
 }
 
 func CreateAccount(store *db.Store) http.HandlerFunc {
@@ -24,6 +24,11 @@ func CreateAccount(store *db.Store) http.HandlerFunc {
 		var req createAccountRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, "Invalid JSON", http.StatusBadRequest)
+			return
+		}
+
+		if err := validate.Struct(req); err != nil {
+			http.Error(w, "Invalid currency: Supported are USD, NGN, EUR, GBP", http.StatusBadRequest)
 			return
 		}
 
@@ -64,6 +69,13 @@ func GetAccount(store *db.Store) http.HandlerFunc {
 			return
 		}
 
+		// SECURITY: Ensure user owns this account
+		authUsername := GetAuthorizedUser(r.Context())
+		if account.Owner != authUsername {
+			http.Error(w, "Unauthorized access to account", http.StatusUnauthorized)
+			return
+		}
+
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(account)
 	}
@@ -84,7 +96,7 @@ func DepositMoney(store *db.Store) http.HandlerFunc {
 			return
 		}
 
-		if req.Amount <= 0 {
+		if err := validate.Struct(req); err != nil {
 			http.Error(w, "Deposit amount must be positive", http.StatusBadRequest)
 			return
 		}

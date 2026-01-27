@@ -10,11 +10,11 @@ import (
 )
 
 type createUserRequest struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
-	Pin      string `json:"pin"`
-	FullName string `json:"full_name"`
-	Email    string `json:"email"`
+	Username string `json:"username" validate:"required,alphanum"`
+	Password string `json:"password" validate:"required,min=6"`
+	Pin      string `json:"pin" validate:"required,len=4,numeric"`
+	FullName string `json:"full_name" validate:"required"`
+	Email    string `json:"email" validate:"required,email"`
 }
 
 type userResponse struct {
@@ -26,8 +26,8 @@ type userResponse struct {
 }
 
 type loginUserRequest struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
+	Username string `json:"username" validate:"required"`
+	Password string `json:"password" validate:"required"`
 }
 
 type loginUserResponse struct {
@@ -40,6 +40,11 @@ func CreateUser(store *db.Store) http.HandlerFunc {
 		var req createUserRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, "Invalid body", http.StatusBadRequest)
+			return
+		}
+
+		if err := validate.Struct(req); err != nil {
+			http.Error(w, "Validation failed: "+err.Error(), http.StatusBadRequest)
 			return
 		}
 
@@ -87,6 +92,11 @@ func LoginUser(store *db.Store) http.HandlerFunc {
 		var req loginUserRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, "Invalid request", http.StatusBadRequest)
+			return
+		}
+
+		if err := validate.Struct(req); err != nil {
+			http.Error(w, "Username and Password are required", http.StatusBadRequest)
 			return
 		}
 

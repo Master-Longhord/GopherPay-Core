@@ -34,6 +34,14 @@ Solves circular dependency deadlocks (e.g., User A sending to B while B sends to
 ### 4. Precision Accounting (No Float Bugs)
 Financial systems should never use floating-point numbers. GopherPay stores all currency values as Integers (cents/kobo) to ensure absolute mathematical accuracy.
 
+### 3. Advanced Data Integrity & Validation (New)
+The system employs the industry-standard `go-playground/validator` to enforce strict data constraints at the entry point. This prevents "dirty data" from entering the ledger:
+- **Username:** Must be alphanumeric (prevents script injections).
+- **Email:** Strict RFC format validation.
+- **PIN/Password:** Minimum length and exact numeric requirements for financial security.
+- **Currency:** Custom internal validator ensuring only supported currencies (USD, NGN, EUR, GBP) are accepted.
+
+
 ---
 
 ## Project Architecture
@@ -97,9 +105,10 @@ make run
 - [x] **Phase 1.1:** Basic Ledger and ACID Transactions.
 - [x] **Phase 1.2:** JWT Authentication and Password Hashing.
 - [x] **Phase 1.3:** Transaction PIN implementation (Level C Security).
-- [ ] **Phase 2.1:** Advanced Input Validation (Email/Username patterns).
-- [ ] **Phase 2.2:** Multi-Factor Authentication (2FA via Email/SMS).
-- [ ] **Phase 3.1:** Velocity Checks and Rate Limiting for Fraud Prevention.
+- [x] **Phase 2.1:** Advanced Input Validation (Email/Username patterns).
+- [ ] **Phase 2.2:** Refresh Tokens & Persistent Session Management.
+- [ ] **Phase 2.3:** Multi-Factor Authentication (2FA via Email/SMS).
+- [ ] **Phase 3.1:** Velocity Checks and Rate Limiting for Fraud Prevention.Prevention.
 
 ## Author: Master-Longhord
 Focus: Backend Engineering / Distributed Systems / Fintech Infrastructure
