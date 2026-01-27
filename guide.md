@@ -2,16 +2,17 @@
 
 GopherPay-Core is a transactional banking backend engineered for extreme data integrity and high-concurrency performance. Built with Go and PostgreSQL, it handles the "heavy lifting" of a fintech engine: atomic transfers, audit trails, and deadlock-proof financial transactions.
 
-This project isn't just a simple API; it’s a demonstration of Scalable Backend Architecture designed to rival the core engines of platforms like Moniepoint or OPay.
+This project is a demonstration of Scalable Backend Architecture designed to rival the core engines of modern fintech platforms like Moniepoint or OPay.
 
 ---
 
 ## Tech Stack & Engineering Choices
 
-- **Language:** [Go (Golang)](https://golang.org/) - Chosen for its ultra-fast concurrency model, efficient memory management, and strong type safety.
+- **Language:** [Go (Golang)](https://golang.org/) - Ultra-fast concurrency model, efficient memory management, and strong type safety.
 - **Database:** [PostgreSQL](https://www.postgresql.org/) - The industry standard for ACID compliance in fintech.
-- **SQL Tool:** [SQLC](https://sqlc.dev/) - Generates type-safe Go code from raw SQL. Chosen over slow ORMs (like GORM) for maximum performance, lower overhead, and compile-time safety.
-- **Router:** [Chi Router](https://github.com/go-chi/chi) - A lightweight, idiomatic router for Go that maintains 100% compatibility with the standard library.
+- **Security & Auth:** [JWT](https://jwt.io/) for session management and [Bcrypt](https://en.wikipedia.org/wiki/Bcrypt) for secure password/PIN hashing.
+- **SQL Tool:** [SQLC](https://sqlc.dev/) - Generates type-safe Go code from raw SQL. Chosen over slow ORMs for maximum performance and compile-time safety.
+- **Router:** [Chi Router](https://github.com/go-chi/chi) - A lightweight, idiomatic router for Go maintaining 100% compatibility with the standard library.
 - **Schema Management:** [Golang-Migrate](https://github.com/golang-migrate/migrate) - Professional version-controlled database schema migrations.
 - **Containerization:** [Docker](https://www.docker.com/) - Used for local database parity and environment consistency.
 
@@ -20,20 +21,18 @@ This project isn't just a simple API; it’s a demonstration of Scalable Backend
 ## Core Features
 
 ### 1. Atomic Money Transfers (ACID Compliance)
-The core of GopherPay is a multi-step database transaction. When money moves from Account A to Account B, the system ensures:
-- A transfer record is created for the audit trail.
-- Ledger entries (Credit/Debit) are recorded for both participants.
-- Both account balances are updated simultaneously.
-- **All or Nothing:** If any step fails (e.g., server crash or network drop), the entire transaction rolls back automatically. Money is never "lost" in the system.
+The core engine utilizes multi-step database transactions. When money moves from Account A to Account B, the system ensures a transfer record is created, ledger entries are recorded for both participants, and both balances are updated simultaneously. If any step fails, the entire transaction rolls back.
 
-### 2. Deadlock Prevention Logic
-A common challenge in fintech is a circular dependency deadlock (e.g., User 1 sends money to User 2 at the exact moment User 2 sends money to User 1). GopherPay solves this using Consistent ID Ordering, ensuring the database always acquires locks in a predictable sequence.
+### 2. Multi-Level Security (Authentication & Authorization)
+- **Level A:** Secure user onboarding and login using Bcrypt password hashing and JWT (JSON Web Tokens) for session management.
+- **Level C:** Transaction-level security requiring a 4-digit hashed PIN for every money movement, protecting the ledger even if a session is compromised.
+- **Identity Isolation:** Strict ownership checks ensuring users can only access or move funds from accounts they own.
 
-### 3. Scalable Connection Pooling
-Engineered to handle high traffic by implementing strict connection limits and idle timeouts. This prevents the application from overwhelming the database during peak transaction volumes.
+### 3. Deadlock Prevention Logic
+Solves circular dependency deadlocks (e.g., User A sending to B while B sends to A) using Consistent ID Ordering, ensuring the database always acquires locks in a predictable, non-conflicting sequence.
 
 ### 4. Precision Accounting (No Float Bugs)
-Financial systems should never use floating-point numbers. GopherPay stores all currency values as Integers (cents/kobo). This ensures absolute mathematical accuracy across all calculations.
+Financial systems should never use floating-point numbers. GopherPay stores all currency values as Integers (cents/kobo) to ensure absolute mathematical accuracy.
 
 ---
 
@@ -44,14 +43,16 @@ The project follows the Standard Go Project Layout for scalability:
 ```text
 ├── cmd/api/            # Application entry point (Ignition)
 ├── internal/
-│   ├── api/            # Controller Layer (HTTP Handlers & JSON Parsing)
+│   ├── api/            # Controller Layer (HTTP Handlers, Middleware, & JSON Parsing)
 │   ├── db/             # Service & Repository Layer (SQLC, Store, & Transactions)
-│   └── middleware/     # Request Logging & Panic Recovery
+│   └── util/           # Security Utilities (Hashing, JWT, Token Logic)
 ├── sql/
 │   ├── schema/         # DB Migrations (Versioned SQL scripts)
 │   └── queries/        # Raw SQL Blueprints
 ├── Makefile            # Automation shortcuts for development
 └── docker-compose.yaml # Local infrastructure definition
+
+```
 
 ## Installation and Deployment
 
@@ -66,28 +67,39 @@ The project follows the Standard Go Project Layout for scalability:
 ```bash
 make postgres
 make createdb
+```
 
 2. **Execute Database Migrations:**
 ```bash
 make migrateup
-
+```
 3. **Generate Code and Launch**
+```bash
 make sqlc
 make run
+```
 
 ## API Specification
-Method	Endpoint	Functionality
-POST	/accounts	Initializes a new user account/wallet
-GET	/accounts/{id}	Retrieves account metadata and current balance
-POST	/accounts/{id}/deposit	Executes a credit operation on a specific account
-POST	/transfers	Initiates an atomic transfer between two accounts
-GET	/health	Validates API and database connectivity status
+
+| Method | Endpoint | Access | Functionality |
+| :--- | :--- | :--- | :--- |
+| **POST** | `/users` | Public | Create a new user profile with PIN |
+| **POST** | `/users/login` | Public | Authenticate user and receive JWT |
+| **POST** | `/accounts` | Protected | Initialize a new user wallet |
+| **GET** | `/accounts/{id}` | Protected | Retrieve account details/balance |
+| **POST** | `/accounts/{id}/deposit` | Protected | Fund an account |
+| **POST** | `/transfers` | Protected | Execute atomic transfer (Requires PIN) |
+| **GET** | `/transfers` | Protected | Retrieve paginated transaction history |
+| **GET** | `/health` | Public | Validate API and DB connectivity |
 
 ## Development Roadmap
-Security Layer: Integration of JWT-based authentication and Bcrypt password hashing.
-Reporting: Implementation of paginated transaction history and account statement generation.
-Validation: Integration of advanced request validation for stricter data entry control.
-Observability: Integration of structured logging and Prometheus metrics for performance monitoring.
 
-Author: Master-Longhord
+- [x] **Phase 1.1:** Basic Ledger and ACID Transactions.
+- [x] **Phase 1.2:** JWT Authentication and Password Hashing.
+- [x] **Phase 1.3:** Transaction PIN implementation (Level C Security).
+- [ ] **Phase 2.1:** Advanced Input Validation (Email/Username patterns).
+- [ ] **Phase 2.2:** Multi-Factor Authentication (2FA via Email/SMS).
+- [ ] **Phase 3.1:** Velocity Checks and Rate Limiting for Fraud Prevention.
+
+## Author: Master-Longhord
 Focus: Backend Engineering / Distributed Systems / Fintech Infrastructure

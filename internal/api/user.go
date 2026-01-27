@@ -12,6 +12,7 @@ import (
 type createUserRequest struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
+	Pin      string `json:"pin"`
 	FullName string `json:"full_name"`
 	Email    string `json:"email"`
 }
@@ -48,9 +49,16 @@ func CreateUser(store *db.Store) http.HandlerFunc {
 			return
 		}
 
+		hashedPin, err := util.HashPassword(req.Pin)
+		if err != nil {
+			http.Error(w, "Internal error", http.StatusInternalServerError)
+			return
+		}
+
 		arg := db.CreateUserParams{
 			Username:       req.Username,
 			HashedPassword: hashedPassword,
+			HashedPin:      hashedPin,
 			FullName:       req.FullName,
 			Email:          req.Email,
 		}

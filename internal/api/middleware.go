@@ -39,3 +39,16 @@ func AuthMiddleware(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
+
+func GetAuthorizedUser(ctx context.Context) string {
+	payload := ctx.Value(authorizationPayloadKey)
+	if payload == nil {
+		return ""
+	}
+
+	username, ok := payload.(string)
+	if !ok {
+		return ""
+	}
+	return username
+}
