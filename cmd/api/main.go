@@ -42,6 +42,7 @@ func main() {
 
 	r.Post("/users", api.CreateUser(store))      // Signup
 	r.Post("/users/login", api.LoginUser(store)) // Login
+	r.Post("/tokens/renew_access", api.RenewAccessToken(store))
 
 	// --- 2. PROTECTED ROUTES (Token Required) ---
 	r.Group(func(r chi.Router) {

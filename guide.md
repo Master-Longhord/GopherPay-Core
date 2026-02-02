@@ -23,10 +23,11 @@ This project is a demonstration of Scalable Backend Architecture designed to riv
 ### 1. Atomic Money Transfers (ACID Compliance)
 The core engine utilizes multi-step database transactions. When money moves from Account A to Account B, the system ensures a transfer record is created, ledger entries are recorded for both participants, and both balances are updated simultaneously. If any step fails, the entire transaction rolls back.
 
-### 2. Multi-Level Security (Authentication & Authorization)
-- **Level A:** Secure user onboarding and login using Bcrypt password hashing and JWT (JSON Web Tokens) for session management.
-- **Level C:** Transaction-level security requiring a 4-digit hashed PIN for every money movement, protecting the ledger even if a session is compromised.
-- **Identity Isolation:** Strict ownership checks ensuring users can only access or move funds from accounts they own.
+### 2. Multi-Level Security & Session Management (Updated)
+- **Level A (Authentication):** Secure login via Bcrypt password hashing and Dual-Token session management (Short-lived Access Tokens + Long-lived Refresh Tokens).
+- **Level C (Authorization):** Transaction-level security requiring a 4-digit hashed PIN for every money movement.
+- **Persistent Sessions:** All logins are tracked in a `sessions` table, allowing for remote logout, device tracking (User-Agent/IP), and session revocation.
+- **Token Rotation:** Implemented a secure "Renew Access Token" flow to mitigate the risk of stolen session tokens.
 
 ### 3. Deadlock Prevention Logic
 Solves circular dependency deadlocks (e.g., User A sending to B while B sends to A) using Consistent ID Ordering, ensuring the database always acquires locks in a predictable, non-conflicting sequence.
@@ -100,15 +101,15 @@ make run
 | **GET** | `/transfers` | Protected | Retrieve paginated transaction history |
 | **GET** | `/health` | Public | Validate API and DB connectivity |
 
-## Development Roadmap
+## 🗺️ Development Roadmap
 
 - [x] **Phase 1.1:** Basic Ledger and ACID Transactions.
 - [x] **Phase 1.2:** JWT Authentication and Password Hashing.
 - [x] **Phase 1.3:** Transaction PIN implementation (Level C Security).
-- [x] **Phase 2.1:** Advanced Input Validation (Email/Username patterns).
-- [ ] **Phase 2.2:** Refresh Tokens & Persistent Session Management.
-- [ ] **Phase 2.3:** Multi-Factor Authentication (2FA via Email/SMS).
-- [ ] **Phase 3.1:** Velocity Checks and Rate Limiting for Fraud Prevention.Prevention.
+- [x] **Phase 2.1:** Advanced Input Validation (Email/Username/Currency).
+- [x] **Phase 2.2:** Refresh Tokens & Persistent Session Management.
+- [ ] **Phase 2.3:** Multi-Factor Authentication (Email/SMS OTP).
+- [ ] **Phase 3.1:** Velocity Checks & Rate Limiting for Fraud Prevention.
 
 ## Author: Master-Longhord
 Focus: Backend Engineering / Distributed Systems / Fintech Infrastructure
