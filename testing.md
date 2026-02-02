@@ -97,6 +97,19 @@ Verifies that the API server and the PostgreSQL database connection are operatio
 curl -i http://localhost:8080/health
 ```
 
+## 5. Session Management (Token Renewal)
+
+### Renew Access Token
+When your `access_token` expires, use the `refresh_token` to get a new one without re-entering your password.
+
+```bash
+curl -X POST http://localhost:8080/tokens/renew_access \
+-H "Content-Type: application/json" \
+-d '{
+  "refresh_token": "PASTE_YOUR_REFRESH_TOKEN_HERE"
+}'
+```
+
 ## Technical Notes
 Authorization Header: All protected routes require the Authorization header in the format: Bearer <your_jwt_token>.
 Precision: All amount values are handled as integers (cents/kobo) to ensure 100% mathematical accuracy.

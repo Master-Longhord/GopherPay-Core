@@ -5,40 +5,66 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 )
 
 const secretKey = "vibe_coder_secret_key_change_this_later"
 
 type Payload struct {
+	ID        uuid.UUID `json:"id"`
 	Username  string    `json:"username"`
 	IssuedAt  time.Time `json:"issued_at"`
 	ExpiredAt time.Time `json:"expired_at"`
 }
 
-func CreateToken(username string, duration time.Duration) (string, error) {
+func CreateToken(username string, duration time.Duration) (string, *Payload, error) {
+	tokenID, err := uuid.NewRandom()
+	if err != nil {
+		return "", nil, err
+	}
+
+	payload := &Payload{
+		ID:        tokenID,
+		Username:  username,
+		IssuedAt:  time.Now(),
+		ExpiredAt: time.Now().Add(duration),
+	}
+
 	claims := jwt.MapClaims{
-		"username": username,
-		"iat":      time.Now().Unix(),
-		"exp":      time.Now().Add(duration).Unix(),
+		"token_id": payload.ID.String(),
+		"username": payload.Username,
+		"iat":      payload.IssuedAt.Unix(),
+		"exp":      payload.ExpiredAt.Unix(),
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString([]byte(secretKey))
+	tokenStr, err := token.SignedString([]byte(secretKey))
+	return tokenStr, payload, err
 }
 
-func VerifyToken(tokenString string) (string, error) {
+func VerifyToken(tokenString string) (*Payload, error) {
 	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
 		return []byte(secretKey), nil
 	})
 
 	if err != nil || !token.Valid {
-		return "", fmt.Errorf("invalid token")
+		return nil, fmt.Errorf("invalid token")
 	}
 
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if !ok {
-		return "", fmt.Errorf("invalid claims")
+		return nil, fmt.Errorf("invalid claims")
 	}
 
-	return claims["username"].(string), nil
+	tokenID, err := uuid.Parse(claims["token_id"].(string))
+	if err != nil {
+		return nil, fmt.Errorf("invalid token id")
+	}
+
+	payload := &Payload{
+		ID:       tokenID,
+		Username: claims["username"].(string),
+	}
+
+	return payload, nil
 }

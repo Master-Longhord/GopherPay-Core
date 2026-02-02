@@ -7,6 +7,7 @@ import (
 
 	"github.com/Master-Longhord/gopherpay/internal/db"
 	"github.com/Master-Longhord/gopherpay/internal/util"
+	"github.com/google/uuid"
 )
 
 type createUserRequest struct {
@@ -31,8 +32,12 @@ type loginUserRequest struct {
 }
 
 type loginUserResponse struct {
-	AccessToken string       `json:"access_token"`
-	User        userResponse `json:"user"`
+	SessionID             uuid.UUID    `json:"session_id"`
+	AccessToken           string       `json:"access_token"`
+	AccessTokenExpiresAt  time.Time    `json:"access_token_expires_at"`
+	RefreshToken          string       `json:"refresh_token"`
+	RefreshTokenExpiresAt time.Time    `json:"refresh_token_expires_at"`
+	User                  userResponse `json:"user"`
 }
 
 func CreateUser(store *db.Store) http.HandlerFunc {
@@ -112,19 +117,44 @@ func LoginUser(store *db.Store) http.HandlerFunc {
 			return
 		}
 
-		accessToken, err := util.CreateToken(user.Username, 24*time.Hour)
+		accessToken, accessPayload, err := util.CreateToken(user.Username, 15*time.Minute)
 		if err != nil {
-			http.Error(w, "Failed to create token", http.StatusInternalServerError)
+			http.Error(w, "Failed to create access token", http.StatusInternalServerError)
+			return
+		}
+
+		refreshToken, refreshPayload, err := util.CreateToken(user.Username, 24*7*time.Hour)
+		if err != nil {
+			http.Error(w, "Failed to create refresh token", http.StatusInternalServerError)
+			return
+		}
+
+		session, err := store.CreateSession(r.Context(), db.CreateSessionParams{
+			ID:           refreshPayload.ID,
+			Username:     user.Username,
+			RefreshToken: refreshToken,
+			UserAgent:    r.UserAgent(),
+			ClientIp:     r.RemoteAddr,
+			IsBlocked:    false,
+			ExpiresAt:    refreshPayload.ExpiredAt,
+		})
+		if err != nil {
+			http.Error(w, "Failed to create session", http.StatusInternalServerError)
 			return
 		}
 
 		resp := loginUserResponse{
-			AccessToken: accessToken,
+			SessionID:             session.ID,
+			AccessToken:           accessToken,
+			AccessTokenExpiresAt:  accessPayload.ExpiredAt,
+			RefreshToken:          refreshToken,
+			RefreshTokenExpiresAt: refreshPayload.ExpiredAt,
 			User: userResponse{
-				Username:  user.Username,
-				FullName:  user.FullName,
-				Email:     user.Email,
-				CreatedAt: user.CreatedAt,
+				Username:          user.Username,
+				FullName:          user.FullName,
+				Email:             user.Email,
+				PasswordChangedAt: user.PasswordChangedAt,
+				CreatedAt:         user.CreatedAt,
 			},
 		}
 

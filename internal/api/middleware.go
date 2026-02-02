@@ -14,7 +14,6 @@ const authorizationPayloadKey contextKey = "authorization_payload"
 
 func AuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// 1. Get the Authorization header
 		authHeader := r.Header.Get("Authorization")
 		if authHeader == "" {
 			http.Error(w, "Authorization header is missing", http.StatusUnauthorized)
@@ -28,13 +27,13 @@ func AuthMiddleware(next http.Handler) http.Handler {
 		}
 
 		accessToken := fields[1]
-		username, err := util.VerifyToken(accessToken)
+		payload, err := util.VerifyToken(accessToken)
 		if err != nil {
 			http.Error(w, "Invalid or expired token", http.StatusUnauthorized)
 			return
 		}
 
-		ctx := context.WithValue(r.Context(), authorizationPayloadKey, username)
+		ctx := context.WithValue(r.Context(), authorizationPayloadKey, payload.Username)
 
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
